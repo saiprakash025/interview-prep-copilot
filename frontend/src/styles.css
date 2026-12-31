@@ -210,6 +210,7 @@ textarea { resize: vertical; min-height: 140px; }
   border-radius: 2px;
 }
 .status-btns button.active-answered { border-color: var(--teal); color: var(--teal); }
+.status-btns button.active-skipped { border-color: var(--accent); color: var(--accent); }
 .status-btns button.active-flagged { border-color: var(--danger); color: var(--danger); }
 
 /* ---- Dashboard ---- */

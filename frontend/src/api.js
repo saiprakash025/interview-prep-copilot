@@ -10,4 +10,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// An expired or invalid token sends the user back to login.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && !error.config?.url?.startsWith('/api/auth/')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.assign('/login');
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

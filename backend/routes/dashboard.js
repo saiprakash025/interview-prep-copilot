@@ -20,7 +20,6 @@ router.get('/', async (req, res) => {
 
     const summary = questionSets.map((set) => {
       const setAttempts = attemptsBySet[set._id.toString()] || [];
-      const answeredCount = setAttempts.filter((a) => a.status === 'answered').length;
       const total = set.questions.length;
 
       // Weak categories: categories with lowest answered ratio
@@ -34,8 +33,12 @@ router.get('/', async (req, res) => {
         }
       });
 
+      // Counted per real question, so stray out-of-range records can't inflate progress.
+      const answeredCount = Object.values(categoryTotals).reduce((sum, c) => sum + c.answered, 0);
+
       return {
         questionSetId: set._id,
+        jdId: set.jdId?._id,
         companyName: set.jdId?.companyName || 'Unknown',
         progressPercent: total ? Math.round((answeredCount / total) * 100) : 0,
         categoryTotals
