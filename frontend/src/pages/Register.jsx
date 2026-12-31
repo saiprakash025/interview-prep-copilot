@@ -41,7 +41,7 @@ export default function Register() {
         </div>
         <div className="field">
           <label>password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={72} />
         </div>
         <button className="btn btn-block" type="submit" disabled={loading}>
           {loading ? 'creating account...' : 'register'}

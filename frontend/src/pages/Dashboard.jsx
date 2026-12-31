@@ -9,40 +9,57 @@ export default function Dashboard() {
   const [progress, setProgress] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   const loadData = async () => {
-    const [jdRes, dashRes] = await Promise.all([
-      api.get('/api/jd'),
-      api.get('/api/dashboard')
-    ]);
-    setJds(jdRes.data);
-    setProgress(dashRes.data);
+    setLoadError('');
+    try {
+      const [jdRes, dashRes] = await Promise.all([api.get('/api/jd'), api.get('/api/dashboard')]);
+      setJds(jdRes.data);
+      setProgress(dashRes.data);
+    } catch {
+      setLoadError('Could not load your sessions.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const generate = async (jdId) => {
+    const { data: questionSet } = await api.post(`/api/jd/${jdId}/generate`);
+    navigate(`/sets/${questionSet._id}`);
+  };
+
+  const runGeneration = async (action) => {
     setError('');
     setSubmitting(true);
     try {
-      const { data: jd } = await api.post('/api/jd', { companyName, rawText });
-      const { data: questionSet } = await api.post(`/api/jd/${jd._id}/generate`);
-      setCompanyName('');
-      setRawText('');
-      await loadData();
-      navigate(`/sets/${questionSet._id}`);
+      await action();
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to generate questions. Check your Gemini API key / quota.');
+      setError(err.response?.data?.error || 'Failed to generate questions. Please try again.');
+      await loadData(); // a saved JD now shows up with its own generate button
     } finally {
       setSubmitting(false);
     }
   };
 
-  const progressForJd = (jdId) => progress.find((p) => String(p.questionSetId) && jds.find((j) => j._id === jdId));
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    runGeneration(async () => {
+      const { data: jd } = await api.post('/api/jd', { companyName, rawText });
+      // Saved, so clear the form to avoid saving it twice on retry.
+      setCompanyName('');
+      setRawText('');
+      await generate(jd._id);
+    });
+  };
+
+  const pendingJds = jds.filter((jd) => !progress.some((p) => p.jdId === jd._id));
 
   return (
     <div>
@@ -55,6 +72,7 @@ export default function Dashboard() {
               type="text"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
+              maxLength={100}
               placeholder="e.g. TCS, Infosys, a startup name"
               required
             />
@@ -64,6 +82,7 @@ export default function Dashboard() {
             <textarea
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
+              maxLength={15000}
               placeholder="paste the full JD here..."
               required
             />
@@ -75,14 +94,39 @@ export default function Dashboard() {
         </form>
       </div>
 
+      {pendingJds.length > 0 && !loading && !loadError && (
+        <div className="panel">
+          <div className="panel-title">saved, not generated yet</div>
+          {pendingJds.map((jd) => (
+            <div className="jd-row" key={jd._id}>
+              <div className="jd-company">{jd.companyName}</div>
+              <button className="btn" disabled={submitting} onClick={() => runGeneration(() => generate(jd._id))}>
+                generate
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="panel">
         <div className="panel-title">your prep sessions</div>
-        {progress.length === 0 && <div className="empty-state">no sessions yet. paste a JD above to generate one.</div>}
+        {loading && <div className="log-line">$ loading (the server can take up to a minute to wake)...</div>}
+        {loadError && (
+          <div className="error-msg">
+            {loadError} <button className="btn" onClick={loadData}>retry</button>
+          </div>
+        )}
+        {!loading && !loadError && progress.length === 0 && <div className="empty-state">no sessions yet. paste a JD above to generate one.</div>}
         {progress.map((p) => (
           <div className="jd-row" key={p.questionSetId}>
             <div>
               <div className="jd-company">{p.companyName}</div>
               <div className="jd-meta">{p.progressPercent}% answered</div>
+              <div className="jd-meta">
+                {Object.entries(p.categoryTotals)
+                  .map(([category, c]) => `${category} ${c.answered}/${c.total}`)
+                  .join(' · ')}
+              </div>
               <div className="progress-track" style={{ width: 160 }}>
                 <div className="progress-fill" style={{ width: `${p.progressPercent}%` }} />
               </div>

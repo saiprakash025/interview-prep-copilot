@@ -15,7 +15,7 @@ Built to prep for Indian campus placements — paste a JD, get categorized quest
 
 - **Frontend:** React + Vite, React Router, Axios
 - **Backend:** Node.js, Express, MongoDB (Mongoose), JWT auth
-- **AI:** Google Gemini API (`gemini-3.1-flash-lite`) for question generation
+- **AI:** Google Gemini API (`gemini-3.5-flash-lite`) for question generation
 - **Deployment:** Render (backend), Vercel (frontend)
 - **CI:** GitHub Actions (build checks on every push)
 
@@ -57,6 +57,10 @@ Runs on `http://localhost:5000`. Verify with `curl http://localhost:5000/health`
 | `JWT_SECRET` | Any long random string, used to sign auth tokens |
 | `GEMINI_API_KEY` | Free key from [aistudio.google.com](https://aistudio.google.com) |
 | `PORT` | Defaults to 5000 |
+| `GEMINI_MODEL` | Optional, defaults to `gemini-3.5-flash-lite` |
+| `ALLOWED_ORIGINS` | Comma-separated frontend origins allowed by CORS |
+| `TRUST_PROXY` | Number of proxies in front of the API, defaults to 1 |
+| `SEED_PASSWORD` | Password for the demo account (seed script only) |
 
 ### Frontend
 
@@ -73,9 +77,9 @@ Runs on `http://localhost:5173`.
 To populate a demo account without calling the Gemini API (free, instant):
 ```bash
 cd backend
-node scripts/seed.js
+npm run seed
 ```
-Login with `demo@interviewprep.dev` / `demo1234`.
+Log in as `demo@interviewprep.dev` with your `SEED_PASSWORD`.
 
 ## Deployment
 
@@ -86,7 +90,7 @@ Login with `demo@interviewprep.dev` / `demo1234`.
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`:
-- Installs backend dependencies and syntax-checks `server.js`
+- Installs backend dependencies and runs the API tests against MongoDB
 - Installs frontend dependencies and runs a production build
 
 Check the **Actions** tab on GitHub to see pipeline status.
@@ -101,6 +105,7 @@ Check the **Actions** tab on GitHub to see pipeline status.
 | GET | `/api/jd` | List your saved JDs |
 | POST | `/api/jd/:id/generate` | Generate questions from a JD via Gemini |
 | GET | `/api/questionsets/:id` | Fetch a generated question set |
+| GET | `/api/attempts/:questionSetId` | Fetch saved progress for a question set |
 | PATCH | `/api/attempts/:questionSetId/:questionIndex` | Mark a question answered/flagged/skipped |
 | GET | `/api/dashboard` | Progress summary across all question sets |
 
