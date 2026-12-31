@@ -49,7 +49,7 @@ router.patch('/:questionSetId/:questionIndex', async (req, res) => {
     const attempt = await Attempt.findOneAndUpdate(
       { questionSetId: set._id, userId: req.userId, questionIndex: index },
       { $set: update },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 
     res.json(attempt);
